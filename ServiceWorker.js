@@ -1,33 +1,34 @@
-const cacheName = "tac-wakachiku-0.1";
-const contentToCache = [
-    "Build/Wakachiku.loader.js",
-    "Build/Wakachiku.framework.js",
-    "Build/Wakachiku.data",
-    "Build/Wakachiku.wasm",
-    "TemplateData/style.css"
-
-];
-
+const cacheName = "tac-wakachiku-1.1.0.4"; // Bundle Version
 self.addEventListener('install', function (e) {
-    console.log('[Service Worker] Install');
-    
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', function (e) {
     e.waitUntil((async function () {
-      const cache = await caches.open(cacheName);
-      console.log('[Service Worker] Caching all: app shell and content');
-      await cache.addAll(contentToCache);
+        // delete old caches
+        const oldKeys = (await caches.keys()).filter(k => k !== cacheName);
+        await Promise.all(oldKeys.map(k => caches.delete(k)));
+        await self.clients.claim();
+
+        // if this was an update (old cache existed), reload the open pages into the new version
+        if (oldKeys.length) {
+            const wins = await self.clients.matchAll({ type: 'window' });
+            for (const w of wins) {
+                try { await w.navigate(w.url); } catch (err) { }
+            }
+        }
     })());
 });
 
 self.addEventListener('fetch', function (e) {
     e.respondWith((async function () {
-      let response = await caches.match(e.request);
-      console.log(`[Service Worker] Fetching resource: ${e.request.url}`);
-      if (response) { return response; }
+        let response = await caches.match(e.request);
+        if (response) { return response; }
 
-      response = await fetch(e.request);
-      const cache = await caches.open(cacheName);
-      console.log(`[Service Worker] Caching new resource: ${e.request.url}`);
-      cache.put(e.request, response.clone());
-      return response;
+        // bypass the browser HTTP cache so a new version is never served from stale files
+        response = await fetch(e.request, { cache: 'no-cache' });
+        const cache = await caches.open(cacheName);
+        cache.put(e.request, response.clone());
+        return response;
     })());
 });
