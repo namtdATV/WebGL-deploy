@@ -1,4 +1,4 @@
-const cacheName = "tac-wakachiku-1.1.0.4"; // Bundle Version
+const cacheName = "tac-wakachiku-1.1.1"; // Bundle Version
 self.addEventListener('install', function (e) {
     self.skipWaiting();
 });
