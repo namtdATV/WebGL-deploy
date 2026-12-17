@@ -1,5 +1,15 @@
 const cacheName = "tac-wakachiku-1.2.0.0"; // Bundle Version
+// pre-cache all build files so each version always has a complete, matching set
+const contentToCache = [
+    "Build/Wakachiku.loader.js",
+    "Build/Wakachiku.framework.js",
+    "Build/Wakachiku.data",
+    "Build/Wakachiku.wasm",
+];
+
 self.addEventListener('install', function (e) {
+    e.waitUntil(caches.open(cacheName).then(cache =>
+        cache.addAll(contentToCache.map(url => new Request(url, { cache: 'no-cache' })))));
     self.skipWaiting();
 });
 
