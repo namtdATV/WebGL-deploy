@@ -1,11 +1,11 @@
-const cacheName = "tac-wakachiku-1.1.3"; // Bundle Version
+const cacheName = "tac-wakachiku-1.2.0.0"; // Bundle Version
 self.addEventListener('install', function (e) {
     self.skipWaiting();
 });
 
 self.addEventListener('activate', function (e) {
     e.waitUntil((async function () {
-        // delete old caches (only ours: keep Unity's UnityCache_* and other sites' caches on the same origin)
+        // delete old caches
         const oldKeys = (await caches.keys()).filter(k => k.startsWith('tac-wakachiku-') && k !== cacheName);
         await Promise.all(oldKeys.map(k => caches.delete(k)));
         await self.clients.claim();
@@ -14,7 +14,7 @@ self.addEventListener('activate', function (e) {
         if (oldKeys.length) {
             const wins = await self.clients.matchAll({ type: 'window' });
             for (const w of wins) {
-                try { await w.navigate(w.url); } catch (err) { }
+                w.navigate(w.url).catch(() => { });
             }
         }
     })());
