@@ -164,9 +164,18 @@
         }
       }
 
-      window.addEventListener("load", function () {
+      window.addEventListener("load", async function () {
         if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.register("ServiceWorker.js");
+          var reg = await navigator.serviceWorker.register("ServiceWorker.js").catch(function () { return null; });
+          // check the server for a new version before loading the game (old cached files must not start)
+          if (reg && navigator.serviceWorker.controller) {
+            await reg.update().catch(function () { });
+            if (reg.installing || reg.waiting) {
+              // new version found: reload once it takes control instead of starting the old build
+              navigator.serviceWorker.addEventListener("controllerchange", function () { location.reload(); });
+              return;
+            }
+          }
         }
 
         var container = document.querySelector("#unity-container");
@@ -194,12 +203,12 @@
         }
 
         var buildUrl = "Build";
-        var loaderUrl = buildUrl + "/Wakachiku.loader.js";
+        var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
         var config = {
           arguments: [],
-          dataUrl: buildUrl + "/Wakachiku.data",
-          frameworkUrl: buildUrl + "/Wakachiku.framework.js",
-          codeUrl: buildUrl + "/Wakachiku.wasm",
+          dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+          frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+          codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
           streamingAssetsUrl: "StreamingAssets",
           companyName: "tac",
           productName: "wakachiku",
