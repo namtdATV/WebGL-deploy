@@ -164,9 +164,20 @@
         }
       }
 
-      window.addEventListener("load", function () {
+      window.addEventListener("load", async function () {
         if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.register("ServiceWorker.js");
+          var reg = await navigator.serviceWorker.register("ServiceWorker.js").catch(function () { return null; });
+          // check the server for a new version before loading the game (old cached files must not start)
+          if (reg && navigator.serviceWorker.controller) {
+            // a new version taking control of this page = reload into it
+            var updated = false;
+            navigator.serviceWorker.addEventListener("controllerchange", function () { updated = true; location.reload(); });
+            await reg.update().catch(function () { });
+            // new version found (installing, waiting, active but not yet in control, or already in control): don't start the old build
+            if (updated || reg.installing || reg.waiting || reg.active !== navigator.serviceWorker.controller) {
+              return;
+            }
+          }
         }
 
         var container = document.querySelector("#unity-container");
