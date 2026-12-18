@@ -7,58 +7,21 @@
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <style>
-      html, body {
+      body {
         margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden; /* Prevent scrolling */
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        position: relative;
       }
 
-      #unity-container {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-      }
-
-      #unity-canvas {
+      canvas {
         display: block;
-        width: 100%;
-        height: 100%;
         background: #231F20;
       }
-
-      /* --- START: iOS Safe Area Correction --- */
-      @supports(padding: env(safe-area-inset-top)) {
-        body.ios-safe #unity-container {
-          box-sizing: border-box;
-          padding-top: env(safe-area-inset-top);
-          padding-right: env(safe-area-inset-right);
-          padding-bottom: env(safe-area-inset-bottom);
-          padding-left: env(safe-area-inset-left);
-        }
-      }
-      /* --- END: iOS Safe Area Correction --- */
-
-      /* --- START: iOS Overlay Fullscreen Fix --- */
-      @supports(padding: env(safe-area-inset-top)) {
-        body.ios-safe #start-overlay {
-          position: fixed !important;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          padding: 0 !important;
-          margin: 0 !important;
-          width: 100%;
-          height: 100%;
-        }
-      }
-      /* --- END: iOS Overlay Fullscreen Fix --- */
     </style>
   </head>
   <body>
@@ -76,108 +39,12 @@
         </div>
         <p id="loading-text">Now Loading...</p>
       </div>
-      <div id="unity-warning"></div>
+      <div id="unity-warning"> </div>
     </div>
-
-    <!-- Overlay -->
-    <div id="start-overlay" style="
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.8);
-      color: white;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      cursor: pointer;
-      text-align: center;">
-    </div>
-
     <script>
-      const overlay = document.getElementById("start-overlay");
-      const ua = navigator.userAgent;
-      const isAndroid = /Android/i.test(ua);
-      const isIOS = /iPhone|iPad|iPod/i.test(ua);
-
-      //iOS Safe Area Class Add ---
-      if (isIOS) {
-        document.body.classList.add("ios-safe");
-      }
-
-      async function enterFullscreen() {
-        try {
-          const element = document.documentElement;
-          if (element.requestFullscreen) {
-            await element.requestFullscreen();
-          } else if (element.webkitRequestFullscreen) {
-            await element.webkitRequestFullscreen();
-          } else if (element.mozRequestFullScreen) {
-            await element.mozRequestFullScreen();
-          } else if (element.msRequestFullscreen) {
-            await element.msRequestFullscreen();
-          }
-          await screen.orientation.lock("landscape-primary");
-        } catch (err) {
-          console.warn("Fullscreen or orientation lock failed:", err);
-        }
-      }
-
-      // Show overlay based on platform
-      if (isAndroid) {
-        overlay.innerHTML = `
-          <p class="start-line1">画面をタップしてください</p>
-          <p class="start-line2">※自動で横向き全画面になります。</p>
-        `;
-      } else if (isIOS) {
-        overlay.innerHTML = `
-          <p class="start-line1">画面をタップしてください</p>
-          <p class="start-line2">
-            ※「画面縦向きのロック」をオフにし、<br>
-            端末を横向きにしてください。
-          </p>
-        `;
-      } else {
-        overlay.innerHTML = `
-          <p class="start-line1">画面をクリックしてください</p>
-        `;
-      }
-
-      if (isAndroid || isIOS) {
-        overlay.style.display = "flex";
-        overlay.addEventListener("click", async () => {
-          if (isAndroid) {
-            await enterFullscreen();
-          }
-          overlay.style.display = "none";
-        });
-
-        if (isAndroid) {
-          document.addEventListener("fullscreenchange", () => {
-            if (!document.fullscreenElement) {
-              overlay.style.display = "flex";
-            }
-          });
-        }
-      }
-
-      window.addEventListener("load", async function () {
+      window.addEventListener("load", function () {
         if ("serviceWorker" in navigator) {
-          var reg = await navigator.serviceWorker.register("ServiceWorker.js").catch(function () { return null; });
-          // check the server for a new version before loading the game (old cached files must not start)
-          if (reg && navigator.serviceWorker.controller) {
-            // a new version taking control of this page = reload into it
-            var updated = false;
-            navigator.serviceWorker.addEventListener("controllerchange", function () { updated = true; location.reload(); });
-            await reg.update().catch(function () { });
-            // new version found (installing, waiting, active but not yet in control, or already in control): don't start the old build
-            if (updated || reg.installing || reg.waiting || reg.active !== navigator.serviceWorker.controller) {
-              return;
-            }
-          }
+          navigator.serviceWorker.register("ServiceWorker.js");
         }
 
         var container = document.querySelector("#unity-container");
@@ -208,9 +75,9 @@
         var loaderUrl = buildUrl + "/Wakachiku.loader.js";
         var config = {
           arguments: [],
-          dataUrl: buildUrl + "/Wakachiku.data",
-          frameworkUrl: buildUrl + "/Wakachiku.framework.js",
-          codeUrl: buildUrl + "/Wakachiku.wasm",
+          dataUrl: buildUrl + "/Wakachiku_brotli.data",
+          frameworkUrl: buildUrl + "/Wakachiku_brotli.framework.js",
+          codeUrl: buildUrl + "/Wakachiku_brotli.wasm",
           streamingAssetsUrl: "StreamingAssets",
           companyName: "tac",
           productName: "wakachiku",
@@ -221,7 +88,7 @@
         if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
           var meta = document.createElement('meta');
           meta.name = 'viewport';
-          meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes, viewport-fit=cover';
+          meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
           document.getElementsByTagName('head')[0].appendChild(meta);
         }
 
@@ -237,6 +104,7 @@
             document.getElementById("boat-icon").style.left = boatPosition + "%";
           }).then((unityInstance) => {
             loadingBar.style.display = "none";
+
           }).catch((message) => {
             alert(message);
           });
