@@ -164,20 +164,9 @@
         }
       }
 
-      window.addEventListener("load", async function () {
+      window.addEventListener("load", function () {
         if ("serviceWorker" in navigator) {
-          var reg = await navigator.serviceWorker.register("ServiceWorker.js").catch(function () { return null; });
-          // check the server for a new version before loading the game (old cached files must not start)
-          if (reg && navigator.serviceWorker.controller) {
-            // a new version taking control of this page = reload into it
-            var updated = false;
-            navigator.serviceWorker.addEventListener("controllerchange", function () { updated = true; location.reload(); });
-            await reg.update().catch(function () { });
-            // new version found (installing, waiting, active but not yet in control, or already in control): don't start the old build
-            if (updated || reg.installing || reg.waiting || reg.active !== navigator.serviceWorker.controller) {
-              return;
-            }
-          }
+          navigator.serviceWorker.register("ServiceWorker.js");
         }
 
         var container = document.querySelector("#unity-container");
@@ -205,16 +194,16 @@
         }
 
         var buildUrl = "Build";
-        var loaderUrl = buildUrl + "/Wakachiku-1.2.1.0.loader.js";
+        var loaderUrl = buildUrl + "/Wakachiku.loader.js";
         var config = {
           arguments: [],
-          dataUrl: buildUrl + "/Wakachiku-1.2.1.0.data",
-          frameworkUrl: buildUrl + "/Wakachiku-1.2.1.0.framework.js",
-          codeUrl: buildUrl + "/Wakachiku-1.2.1.0.wasm",
+          dataUrl: buildUrl + "/Wakachiku.data",
+          frameworkUrl: buildUrl + "/Wakachiku.framework.js",
+          codeUrl: buildUrl + "/Wakachiku.wasm",
           streamingAssetsUrl: "StreamingAssets",
           companyName: "tac",
           productName: "wakachiku",
-          productVersion: "1.2.1.0",
+          productVersion: "0.1",
           showBanner: unityShowBanner,
         };
 
